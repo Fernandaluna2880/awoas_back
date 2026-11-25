@@ -10,32 +10,51 @@ import com.geotour.api.entity.Resena;
 import com.geotour.api.entity.Usuario;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Component
 public class DtoMapper {
 
     public DestinoResponseDTO toDestinoResponse(Destino destino) {
+        List<String> imagenes = destino.getImagenes() == null
+                ? List.of()
+                : new ArrayList<>(destino.getImagenes());
+
         return new DestinoResponseDTO(
                 destino.getId(),
                 destino.getNombre(),
+                destino.getEstadoMexico(),
+                destino.getCiudadMunicipio(),
                 destino.getDescripcion(),
+                destino.getCategoria(),
                 destino.getLatitud(),
                 destino.getLongitud(),
                 destino.getPrecioBasePorPersona(),
-                destino.getCapacidad()
+                destino.getCapacidadPorHorario(),
+                destino.getHorariosDisponibles(),
+                imagenes,
+                destino.getImagenPrincipal(),
+                destino.getActivo()
         );
     }
 
     public ReservaResponseDTO toReservaResponse(Reserva reserva) {
         return new ReservaResponseDTO(
                 reserva.getId(),
+                reserva.getCodigoReserva(),
                 reserva.getUsuario().getId(),
+                reserva.getUsuario().getEmail(),
                 reserva.getUsuario().getNombreCompleto(),
                 reserva.getDestino().getId(),
                 reserva.getDestino().getNombre(),
                 reserva.getFechaReserva(),
+                reserva.getHoraInicio(),
                 reserva.getNumeroAsistentes(),
                 reserva.getPrecioTotal(),
-                reserva.getEstado().name()
+                reserva.getNotasEspeciales(),
+                reserva.getEstado().name(),
+                reserva.getFechaCreacion()
         );
     }
 
@@ -56,8 +75,10 @@ public class DtoMapper {
         return new UsuarioResponseDTO(
                 usuario.getId(),
                 usuario.getNombreCompleto(),
-                usuario.getCorreo(),
-                usuario.getRol().getNombre().name()
+                usuario.getEmail(),
+                usuario.getTelefono(),
+                usuario.getRol().getNombre().name(),
+                usuario.isTwoFactorEnabled()
         );
     }
 }

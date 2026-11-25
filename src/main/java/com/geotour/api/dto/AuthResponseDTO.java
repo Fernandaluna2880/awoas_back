@@ -17,6 +17,12 @@ public record AuthResponseDTO(
         long expiresIn,
 
         @Schema(description = "Datos publicos del usuario autenticado")
-        UsuarioResponseDTO usuario
+        UsuarioResponseDTO usuario,
+
+        @Schema(description = "true cuando el login requiere el codigo 2FA antes de entregar el token", example = "false")
+        boolean requiresTwoFactor,
+
+        @Schema(description = "Token temporal de un solo paso usado en /auth/2fa/verify", example = "eyJhbGciOiJIUzI1NiJ9.challenge")
+        String challengeToken
 ) {
 }

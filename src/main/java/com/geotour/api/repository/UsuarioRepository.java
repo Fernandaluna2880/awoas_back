@@ -7,7 +7,7 @@ import java.util.Optional;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
-    Optional<Usuario> findByCorreoIgnoreCase(String correo);
+    Optional<Usuario> findByEmailIgnoreCase(String email);
 
-    boolean existsByCorreoIgnoreCase(String correo);
+    boolean existsByEmailIgnoreCase(String email);
 }

@@ -32,56 +32,68 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtUtils jwtUtils;
     private final DtoMapper dtoMapper;
+    private final TwoFactorService twoFactorService;
 
     @Transactional
     public AuthResponseDTO register(UsuarioDTO dto) {
-        String correo = normalizarCorreo(dto.correo());
+        String email = normalizarEmail(dto.email());
 
-        if (usuarioRepository.existsByCorreoIgnoreCase(correo)) {
+        if (usuarioRepository.existsByEmailIgnoreCase(email)) {
             throw new ConflictException("El correo ya se encuentra registrado");
         }
 
-        Rol rolUsuario = rolRepository.findByNombre(ERol.ROLE_USER)
-                .orElseGet(() -> rolRepository.save(
-                        Rol.builder().nombre(ERol.ROLE_USER).build()
-                ));
+        Rol rol = rolRepository.findByNombre(ERol.ROLE_USER)
+                .orElseGet(() -> rolRepository.save(Rol.builder().nombre(ERol.ROLE_USER).build()));
 
         Usuario usuario = Usuario.builder()
                 .nombreCompleto(dto.nombreCompleto().trim())
-                .correo(correo)
+                .email(email)
+                .telefono(dto.telefono() == null || dto.telefono().isBlank() ? null : dto.telefono().trim())
                 .password(passwordEncoder.encode(dto.password()))
-                .rol(rolUsuario)
+                .rol(rol)
+                .twoFactorEnabled(false)
                 .build();
 
-        Usuario usuarioGuardado = usuarioRepository.save(usuario);
-
-        return buildAuthResponse(usuarioGuardado, jwtUtils.generateToken(usuarioGuardado));
+        return buildAuthResponse(usuarioRepository.save(usuario));
     }
 
     @Transactional(readOnly = true)
     public AuthResponseDTO login(LoginDTO dto) {
-        String correo = normalizarCorreo(dto.correo());
+        String email = normalizarEmail(dto.email());
 
         Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(correo, dto.password())
+                new UsernamePasswordAuthenticationToken(email, dto.password())
         );
 
-        Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(authentication.getName())
+        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
 
-        return buildAuthResponse(usuario, jwtUtils.generateToken(usuario));
+        if (usuario.isTwoFactorEnabled()) {
+            return new AuthResponseDTO(
+                    null,
+                    null,
+                    0,
+                    dtoMapper.toUsuarioResponse(usuario),
+                    true,
+                    twoFactorService.createChallengeToken(usuario)
+            );
+        }
+
+        return buildAuthResponse(usuario);
     }
 
-    private AuthResponseDTO buildAuthResponse(Usuario usuario, String token) {
+    private AuthResponseDTO buildAuthResponse(Usuario usuario) {
         return new AuthResponseDTO(
-                token,
+                jwtUtils.generateToken(usuario),
                 "Bearer",
                 jwtUtils.getExpirationSeconds(),
-                dtoMapper.toUsuarioResponse(usuario)
+                dtoMapper.toUsuarioResponse(usuario),
+                false,
+                null
         );
     }
 
-    private String normalizarCorreo(String correo) {
-        return correo.trim().toLowerCase(Locale.ROOT);
+    private String normalizarEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 }

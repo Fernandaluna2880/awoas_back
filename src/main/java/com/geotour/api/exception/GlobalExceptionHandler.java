@@ -31,11 +31,8 @@ import java.util.List;
 @Slf4j
 public class GlobalExceptionHandler {
 
-    @ApiResponse(
-            responseCode = "400",
-            description = "Errores de validacion en la peticion",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "400", description = "Errores de validación en la petición",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponseDTO> handleValidation(
             MethodArgumentNotValidException exception,
@@ -48,19 +45,11 @@ public class GlobalExceptionHandler {
                 .distinct()
                 .toList();
 
-        return build(
-                HttpStatus.BAD_REQUEST,
-                "Errores de validacion en la peticion",
-                errors,
-                request
-        );
+        return build(HttpStatus.BAD_REQUEST, "Errores de validación en la petición", errors, request);
     }
 
-    @ApiResponse(
-            responseCode = "400",
-            description = "Errores de validacion en la peticion",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "400", description = "Errores de validación en la petición",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ErrorResponseDTO> handleConstraintViolation(
             ConstraintViolationException exception,
@@ -72,19 +61,11 @@ public class GlobalExceptionHandler {
                 .distinct()
                 .toList();
 
-        return build(
-                HttpStatus.BAD_REQUEST,
-                "Errores de validacion en la peticion",
-                errors,
-                request
-        );
+        return build(HttpStatus.BAD_REQUEST, "Errores de validación en la petición", errors, request);
     }
 
-    @ApiResponse(
-            responseCode = "400",
-            description = "El cuerpo de la peticion no es valido",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "400", description = "El cuerpo de la petición no es válido",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponseDTO> handleUnreadableMessage(
             HttpMessageNotReadableException exception,
@@ -92,17 +73,14 @@ public class GlobalExceptionHandler {
     ) {
         return build(
                 HttpStatus.BAD_REQUEST,
-                "El cuerpo de la peticion no es valido",
+                "El cuerpo de la petición no es válido",
                 List.of("Verifique el formato y los tipos de datos enviados"),
                 request
         );
     }
 
-    @ApiResponse(
-            responseCode = "400",
-            description = "Parametro de peticion invalido",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "400", description = "Parámetro de petición inválido",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponseDTO> handleTypeMismatch(
             MethodArgumentTypeMismatchException exception,
@@ -110,17 +88,14 @@ public class GlobalExceptionHandler {
     ) {
         return build(
                 HttpStatus.BAD_REQUEST,
-                "Parametro de peticion invalido",
-                List.of("El parametro '" + exception.getName() + "' tiene un formato invalido"),
+                "Parámetro de petición inválido",
+                List.of("El parámetro '" + exception.getName() + "' tiene un formato inválido"),
                 request
         );
     }
 
-    @ApiResponse(
-            responseCode = "404",
-            description = "Recurso no encontrado",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "404", description = "Recurso no encontrado",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponseDTO> handleNotFound(
             ResourceNotFoundException exception,
@@ -129,24 +104,18 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.NOT_FOUND, exception.getMessage(), List.of(), request);
     }
 
-    @ApiResponse(
-            responseCode = "409",
-            description = "Conflicto con el estado actual del recurso",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "400", description = "Solicitud inválida o conflicto de negocio",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ErrorResponseDTO> handleConflict(
             ConflictException exception,
             HttpServletRequest request
     ) {
-        return build(HttpStatus.CONFLICT, exception.getMessage(), List.of(), request);
+        return build(HttpStatus.BAD_REQUEST, exception.getMessage(), List.of(), request);
     }
 
-    @ApiResponse(
-            responseCode = "400",
-            description = "Solicitud invalida",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "400", description = "Solicitud inválida",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<ErrorResponseDTO> handleBadRequest(
             BadRequestException exception,
@@ -155,116 +124,75 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, exception.getMessage(), List.of(), request);
     }
 
-    @ApiResponse(
-            responseCode = "401",
-            description = "Credenciales invalidas",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "401", description = "Credenciales inválidas",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponseDTO> handleBadCredentials(
             BadCredentialsException exception,
             HttpServletRequest request
     ) {
-        return build(
-                HttpStatus.UNAUTHORIZED,
-                "Credenciales invalidas",
-                List.of(),
-                request
-        );
+        return build(HttpStatus.UNAUTHORIZED, "Credenciales inválidas", List.of(), request);
     }
 
-    @ApiResponse(
-            responseCode = "401",
-            description = "No autenticado o token invalido",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "401", description = "No autenticado o token inválido",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorResponseDTO> handleAuthentication(
             AuthenticationException exception,
             HttpServletRequest request
     ) {
-        return build(
-                HttpStatus.UNAUTHORIZED,
-                "No autenticado o token invalido",
-                List.of(),
-                request
-        );
+        return build(HttpStatus.UNAUTHORIZED, "No autenticado o token inválido", List.of(), request);
     }
 
-    @ApiResponse(
-            responseCode = "403",
-            description = "No tiene permisos para realizar esta accion",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "403", description = "No tiene permisos para realizar esta acción",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponseDTO> handleAccessDenied(
             AccessDeniedException exception,
             HttpServletRequest request
     ) {
-        return build(
-                HttpStatus.FORBIDDEN,
-                "No tiene permisos para realizar esta accion",
-                List.of(),
-                request
-        );
+        return build(HttpStatus.FORBIDDEN, "No tiene permisos para realizar esta acción", List.of(), request);
     }
 
-    @ApiResponse(
-            responseCode = "409",
-            description = "La operacion viola una restriccion de integridad de datos",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "400", description = "La operación viola una restricción de integridad de datos",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponseDTO> handleDataIntegrity(
             DataIntegrityViolationException exception,
             HttpServletRequest request
     ) {
-        log.warn("Violacion de integridad de datos: {}", exception.getMostSpecificCause().getMessage());
+        log.warn("Violación de integridad de datos: {}", exception.getMostSpecificCause().getMessage());
         return build(
-                HttpStatus.CONFLICT,
-                "La operacion viola una restriccion de integridad de datos",
+                HttpStatus.BAD_REQUEST,
+                "La operación viola una restricción de integridad de datos",
                 List.of(),
                 request
         );
     }
 
-    @ApiResponse(
-            responseCode = "502",
-            description = "Error de integracion con servicio externo",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "500", description = "Error de integración con servicio externo",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(IntegrationException.class)
     public ResponseEntity<ErrorResponseDTO> handleIntegration(
             IntegrationException exception,
             HttpServletRequest request
     ) {
-        log.warn("Error de integracion con servicio externo: {}", exception.getMessage());
-        return build(HttpStatus.BAD_GATEWAY, exception.getMessage(), List.of(), request);
+        log.warn("Error de integración con servicio externo: {}", exception.getMessage());
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, exception.getMessage(), List.of(), request);
     }
 
-    @ApiResponse(
-            responseCode = "405",
-            description = "Metodo HTTP no soportado para esta ruta",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "400", description = "Método HTTP no soportado para esta ruta",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponseDTO> handleMethodNotSupported(
             HttpRequestMethodNotSupportedException exception,
             HttpServletRequest request
     ) {
-        return build(
-                HttpStatus.METHOD_NOT_ALLOWED,
-                "Metodo HTTP no soportado para esta ruta",
-                List.of(),
-                request
-        );
+        return build(HttpStatus.BAD_REQUEST, "Método HTTP no soportado para esta ruta", List.of(), request);
     }
 
-    @ApiResponse(
-            responseCode = "400",
-            description = "Parametro obligatorio ausente",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "400", description = "Parámetro obligatorio ausente",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ErrorResponseDTO> handleMissingParameter(
             MissingServletRequestParameterException exception,
@@ -272,17 +200,14 @@ public class GlobalExceptionHandler {
     ) {
         return build(
                 HttpStatus.BAD_REQUEST,
-                "Parametro obligatorio ausente",
-                List.of("El parametro '" + exception.getParameterName() + "' es obligatorio"),
+                "Parámetro obligatorio ausente",
+                List.of("El parámetro '" + exception.getParameterName() + "' es obligatorio"),
                 request
         );
     }
 
-    @ApiResponse(
-            responseCode = "404",
-            description = "Recurso no encontrado",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "404", description = "Recurso no encontrado",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponseDTO> handleNoResource(
             NoResourceFoundException exception,
@@ -291,41 +216,30 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.NOT_FOUND, "Recurso no encontrado", List.of(), request);
     }
 
-    @ApiResponse(
-            responseCode = "415",
-            description = "Tipo de contenido no soportado",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "400", description = "Tipo de contenido no soportado",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ErrorResponseDTO> handleMediaType(
             HttpMediaTypeNotSupportedException exception,
             HttpServletRequest request
     ) {
         return build(
-                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                HttpStatus.BAD_REQUEST,
                 "Tipo de contenido no soportado",
-                List.of("Use application/json como tipo de contenido"),
+                List.of("Use application/json o multipart/form-data según el endpoint"),
                 request
         );
     }
 
-    @ApiResponse(
-            responseCode = "500",
-            description = "Ocurrio un error inesperado",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class))
-    )
+    @ApiResponse(responseCode = "500", description = "Ocurrió un error inesperado",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponseDTO> handleGeneric(
             Exception exception,
             HttpServletRequest request
     ) {
-        log.error("Error no controlado en la peticion {}", request.getRequestURI(), exception);
-        return build(
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                "Ocurrio un error inesperado",
-                List.of(),
-                request
-        );
+        log.error("Error no controlado en la petición {}", request.getRequestURI(), exception);
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "Ocurrió un error inesperado", List.of(), request);
     }
 
     private ResponseEntity<ErrorResponseDTO> build(

@@ -17,11 +17,17 @@ import java.util.HexFormat;
 @Component
 public class JwtUtils {
 
+    public static final String PURPOSE_CLAIM = "purpose";
+    public static final String TWO_FACTOR_PURPOSE = "TWO_FACTOR_CHALLENGE";
+
     @Value("${app.jwt.secret}")
     private String secret;
 
     @Value("${app.jwt.expiration-ms}")
     private long expirationMs;
+
+    @Value("${app.jwt.two-factor-challenge-ms}")
+    private long twoFactorChallengeMs;
 
     private SecretKey signingKey;
 
@@ -57,8 +63,37 @@ public class JwtUtils {
                 .compact();
     }
 
+    /**
+     * Token temporal emitido tras la primera fase del login cuando el usuario
+     * tiene 2FA activo. No sirve para consumir el API normal.
+     */
+    public String generateTwoFactorChallengeToken(UserDetails userDetails) {
+        Date now = new Date();
+        Date expiration = new Date(now.getTime() + twoFactorChallengeMs);
+
+        return Jwts.builder()
+                .subject(userDetails.getUsername())
+                .claim(PURPOSE_CLAIM, TWO_FACTOR_PURPOSE)
+                .issuedAt(now)
+                .expiration(expiration)
+                .signWith(signingKey, Jwts.SIG.HS256)
+                .compact();
+    }
+
     public String extractUsername(String token) {
         return parseClaims(token).getSubject();
+    }
+
+    public String getTokenPurpose(String token) {
+        return parseClaims(token).get(PURPOSE_CLAIM, String.class);
+    }
+
+    public boolean isTwoFactorChallengeToken(String token) {
+        try {
+            return TWO_FACTOR_PURPOSE.equals(getTokenPurpose(token));
+        } catch (JwtException | IllegalArgumentException exception) {
+            return false;
+        }
     }
 
     public boolean isTokenValid(String token) {

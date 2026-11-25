@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
+import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -37,9 +38,7 @@ public class ClimaService {
                 ));
 
         if (apiKey == null || apiKey.isBlank()) {
-            throw new IntegrationException(
-                    "La API key de OpenWeatherMap no esta configurada"
-            );
+            return obtenerClimaOpenMeteo(destino);
         }
 
         OpenWeatherPayload payload;
@@ -95,6 +94,7 @@ public class ClimaService {
         return new ClimaResponseDTO(
                 destino.getId(),
                 destino.getNombre(),
+                destino.getCiudadMunicipio() + ", " + destino.getEstadoMexico(),
                 redondear(payload.main().temp()),
                 redondear(payload.main().feelsLike()),
                 payload.main().humidity(),
@@ -105,8 +105,103 @@ public class ClimaService {
         );
     }
 
+    /** Fuente gratuita usada cuando no hay API key de OpenWeatherMap configurada. */
+    private ClimaResponseDTO obtenerClimaOpenMeteo(Destino destino) {
+        OpenMeteoPayload payload;
+
+        try {
+            String url = "https://api.open-meteo.com/v1/forecast"
+                    + "?latitude=" + destino.getLatitud()
+                    + "&longitude=" + destino.getLongitud()
+                    + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code"
+                    + "&timezone=auto";
+
+            payload = openWeatherWebClient.get()
+                    .uri(URI.create(url))
+                    .accept(MediaType.APPLICATION_JSON)
+                    .retrieve()
+                    .onStatus(
+                            status -> status.isError(),
+                            response -> response.releaseBody()
+                                    .then(Mono.error(new IntegrationException(
+                                            "El servicio de clima no esta disponible en este momento"
+                                    )))
+                    )
+                    .bodyToMono(OpenMeteoPayload.class)
+                    .block(Duration.ofSeconds(10));
+        } catch (IntegrationException exception) {
+            throw exception;
+        } catch (RuntimeException exception) {
+            throw new IntegrationException(
+                    "No fue posible consultar el servicio de clima",
+                    exception
+            );
+        }
+
+        if (payload == null || payload.current() == null) {
+            throw new IntegrationException("Respuesta invalida del servicio de clima");
+        }
+
+        OpenMeteoPayload.Current actual = payload.current();
+
+        return new ClimaResponseDTO(
+                destino.getId(),
+                destino.getNombre(),
+                destino.getCiudadMunicipio() + ", " + destino.getEstadoMexico(),
+                redondear(actual.temperatura()),
+                redondear(actual.sensacionTermica()),
+                actual.humedad(),
+                redondear(actual.velocidadVientoKmH() / 3.6),
+                describirCodigo(actual.codigoClima()),
+                iconoPorCodigo(actual.codigoClima()),
+                Instant.now()
+        );
+    }
+
+    private String describirCodigo(int codigo) {
+        return switch (codigo) {
+            case 0 -> "despejado";
+            case 1, 2 -> "parcialmente nublado";
+            case 3 -> "nublado";
+            case 45, 48 -> "niebla";
+            case 51, 53, 55, 56, 57 -> "llovizna";
+            case 61, 63, 65, 66, 67, 80, 81, 82 -> "lluvia";
+            case 71, 73, 75, 77, 85, 86 -> "nieve";
+            case 95, 96, 99 -> "tormenta";
+            default -> "condiciones variables";
+        };
+    }
+
+    private String iconoPorCodigo(int codigo) {
+        if (codigo == 0 || codigo == 1) return "01d";
+        if (codigo == 2) return "02d";
+        if (codigo == 3) return "03d";
+        if (codigo == 45 || codigo == 48) return "50d";
+        if (codigo >= 51 && codigo <= 57) return "09d";
+        if (codigo >= 61 && codigo <= 67) return "10d";
+        if (codigo >= 71 && codigo <= 77) return "13d";
+        if (codigo >= 80 && codigo <= 82) return "10d";
+        if (codigo >= 85 && codigo <= 86) return "13d";
+        if (codigo >= 95) return "11d";
+        return "03d";
+    }
+
     private double redondear(double valor) {
         return Math.round(valor * 10.0) / 10.0;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record OpenMeteoPayload(Current current) {
+
+        @JsonIgnoreProperties(ignoreUnknown = true)
+        record Current(
+                @JsonProperty("temperature_2m") double temperatura,
+                @JsonProperty("apparent_temperature") double sensacionTermica,
+                @JsonProperty("relative_humidity_2m") int humedad,
+                @JsonProperty("wind_speed_10m") double velocidadVientoKmH,
+                @JsonProperty("weather_code") int codigoClima
+        ) {
+        }
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

@@ -28,7 +28,7 @@ import java.util.List;
 @Entity
 @Table(
         name = "usuarios",
-        uniqueConstraints = @UniqueConstraint(name = "uk_usuarios_correo", columnNames = "correo"),
+        uniqueConstraints = @UniqueConstraint(name = "uk_usuarios_email", columnNames = "email"),
         indexes = @Index(name = "idx_usuarios_rol", columnList = "rol_id")
 )
 @Getter
@@ -46,8 +46,11 @@ public class Usuario implements UserDetails {
     @Column(name = "nombre_completo", nullable = false, length = 150)
     private String nombreCompleto;
 
-    @Column(name = "correo", nullable = false, length = 150)
-    private String correo;
+    @Column(name = "email", nullable = false, length = 150)
+    private String email;
+
+    @Column(name = "telefono", length = 20)
+    private String telefono;
 
     @Column(name = "password", nullable = false, length = 255)
     private String password;
@@ -60,6 +63,13 @@ public class Usuario implements UserDetails {
     )
     private Rol rol;
 
+    @Column(name = "two_factor_enabled", nullable = false)
+    @Builder.Default
+    private boolean twoFactorEnabled = false;
+
+    @Column(name = "two_factor_secret", length = 512)
+    private String twoFactorSecret;
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority(rol.getNombre().name()));
@@ -67,7 +77,7 @@ public class Usuario implements UserDetails {
 
     @Override
     public String getUsername() {
-        return correo;
+        return email;
     }
 
     @Override

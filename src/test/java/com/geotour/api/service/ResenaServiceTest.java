@@ -40,36 +40,36 @@ class ResenaServiceTest {
 
     @Test
     void eliminarPermiteAlAutor() {
-        Usuario autor = Usuario.builder().id(1L).correo("autor@geotour.com").build();
+        Usuario autor = Usuario.builder().id(1L).email("autor@geotour.mx").build();
         Resena resena = resenaCon(autor);
 
         when(resenaRepository.findById(7L)).thenReturn(Optional.of(resena));
 
-        resenaService.eliminar(7L, "autor@geotour.com", false);
+        resenaService.eliminar(7L, "autor@geotour.mx", false);
 
         verify(resenaRepository).delete(resena);
     }
 
     @Test
     void eliminarPermiteAlAdministradorAunqueNoSeaElAutor() {
-        Usuario autor = Usuario.builder().id(1L).correo("autor@geotour.com").build();
+        Usuario autor = Usuario.builder().id(1L).email("autor@geotour.mx").build();
         Resena resena = resenaCon(autor);
 
         when(resenaRepository.findById(7L)).thenReturn(Optional.of(resena));
 
-        resenaService.eliminar(7L, "admin@geotour.com", true);
+        resenaService.eliminar(7L, "admin@geotour.mx", true);
 
         verify(resenaRepository).delete(resena);
     }
 
     @Test
     void eliminarRechazaAUnUsuarioDistintoDelAutor() {
-        Usuario autor = Usuario.builder().id(1L).correo("autor@geotour.com").build();
+        Usuario autor = Usuario.builder().id(1L).email("autor@geotour.mx").build();
         Resena resena = resenaCon(autor);
 
         when(resenaRepository.findById(7L)).thenReturn(Optional.of(resena));
 
-        assertThatThrownBy(() -> resenaService.eliminar(7L, "otro@geotour.com", false))
+        assertThatThrownBy(() -> resenaService.eliminar(7L, "otro@geotour.mx", false))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
@@ -77,7 +77,7 @@ class ResenaServiceTest {
         return Resena.builder()
                 .id(7L)
                 .usuario(autor)
-                .destino(Destino.builder().id(10L).nombre("Machu Picchu").build())
+                .destino(Destino.builder().id(10L).nombre("Chichen Itza").build())
                 .calificacion(5)
                 .comentario("Excelente")
                 .build();

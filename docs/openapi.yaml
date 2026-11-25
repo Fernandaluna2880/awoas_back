@@ -11,8 +11,8 @@ info:
     name: Uso interno
   version: 1.0.0
 servers:
-- url: http://localhost:8080
-  description: Servidor local
+- url: http://localhost:8081
+  description: Servidor de desarrollo
 tags:
 - name: Reservas
   description: Gestion de reservas turisticas
@@ -32,7 +32,8 @@ paths:
       tags:
       - Reservas
       summary: Cancelar una reserva propia (ROLE_USER) o cualquier reserva (ROLE_ADMIN)
-      description: Cambia el estado de la reserva a CANCELADA. El dueño o un administrador pueden cancelarla.
+      description: Cambia el estado de la reserva a CANCELADA. El dueño o un administrador
+        pueden cancelarla.
       operationId: cancelar
       parameters:
       - name: id
@@ -44,24 +45,12 @@ paths:
           format: int64
         example: 25
       responses:
-        "500":
-          description: Error interno del servidor
+        "401":
+          description: Token ausente o invalido
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
-        "400":
-          description: Identificador invalido o reserva ya cancelada
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "200":
-          description: Reserva cancelada
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ReservaResponseDTO"
         "403":
           description: La reserva pertenece a otro usuario
           content:
@@ -74,8 +63,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
-        "401":
-          description: Token ausente o invalido
+        "200":
+          description: Reserva cancelada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservaResponseDTO"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "400":
+          description: Identificador invalido o reserva ya cancelada
           content:
             application/json:
               schema:
@@ -99,8 +100,8 @@ paths:
           format: int64
         example: 1
       responses:
-        "500":
-          description: Error interno del servidor
+        "400":
+          description: Identificador invalido
           content:
             application/json:
               schema:
@@ -117,8 +118,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
-        "400":
-          description: Identificador invalido
+        "500":
+          description: Error interno del servidor
           content:
             application/json:
               schema:
@@ -147,20 +148,8 @@ paths:
               $ref: "#/components/schemas/DestinoDTO"
         required: true
       responses:
-        "500":
-          description: Error interno del servidor
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "403":
-          description: El usuario no tiene rol ROLE_ADMIN
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "404":
-          description: Destino no encontrado
+        "401":
+          description: Token ausente o invalido
           content:
             application/json:
               schema:
@@ -171,8 +160,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DestinoResponseDTO"
-        "401":
-          description: Token ausente o invalido
+        "409":
+          description: Ya existe un destino con ese nombre
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "404":
+          description: Destino no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "500":
+          description: Error interno del servidor
           content:
             application/json:
               schema:
@@ -183,8 +184,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
-        "409":
-          description: Ya existe un destino con ese nombre
+        "403":
+          description: El usuario no tiene rol ROLE_ADMIN
           content:
             application/json:
               schema:
@@ -207,14 +208,22 @@ paths:
           format: int64
         example: 1
       responses:
-        "500":
-          description: Error interno del servidor
+        "401":
+          description: Token ausente o invalido
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
-        "403":
-          description: El usuario no tiene rol ROLE_ADMIN
+        "204":
+          description: Destino eliminado correctamente
+        "400":
+          description: Identificador invalido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "409":
+          description: El destino tiene resenas o reservas asociadas
           content:
             application/json:
               schema:
@@ -225,22 +234,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
-        "204":
-          description: Destino eliminado correctamente
-        "409":
-          description: El destino tiene resenas o reservas asociadas
+        "500":
+          description: Error interno del servidor
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
-        "400":
-          description: Identificador invalido
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "401":
-          description: Token ausente o invalido
+        "403":
+          description: El usuario no tiene rol ROLE_ADMIN
           content:
             application/json:
               schema:
@@ -256,18 +257,6 @@ paths:
         rol ROLE_ADMIN.
       operationId: listarTodas
       responses:
-        "500":
-          description: Error interno del servidor
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "403":
-          description: El usuario no tiene rol ROLE_ADMIN
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
         "401":
           description: Token ausente o invalido
           content:
@@ -282,6 +271,18 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ReservaResponseDTO"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "403":
+          description: El usuario no tiene rol ROLE_ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
       security:
       - bearerAuth: []
     post:
@@ -298,24 +299,6 @@ paths:
               $ref: "#/components/schemas/ReservaDTO"
         required: true
       responses:
-        "500":
-          description: Error interno del servidor
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "404":
-          description: Destino no encontrado
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "403":
-          description: El usuario no tiene rol ROLE_USER
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
         "401":
           description: Token ausente o invalido
           content:
@@ -328,8 +311,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
-        "409":
-          description: Conflicto al crear la reserva
+        "403":
+          description: El usuario no tiene rol ROLE_USER
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "404":
+          description: Destino no encontrado
           content:
             application/json:
               schema:
@@ -340,6 +329,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ReservaResponseDTO"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "409":
+          description: Conflicto al crear la reserva
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
       security:
       - bearerAuth: []
   /api/v1/destinos:
@@ -350,12 +351,6 @@ paths:
       description: Devuelve el catalogo completo de destinos turisticos. Acceso publico.
       operationId: listar
       responses:
-        "500":
-          description: Error interno del servidor
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
         "200":
           description: Listado de destinos
           content:
@@ -364,6 +359,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/DestinoResponseDTO"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
       security: []
     post:
       tags:
@@ -379,6 +380,24 @@ paths:
               $ref: "#/components/schemas/DestinoDTO"
         required: true
       responses:
+        "401":
+          description: Token ausente o invalido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "409":
+          description: Ya existe un destino con ese nombre
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "201":
+          description: Destino creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DestinoResponseDTO"
         "400":
           description: Datos del destino invalidos
           content:
@@ -393,24 +412,6 @@ paths:
                 $ref: "#/components/schemas/ErrorResponseDTO"
         "403":
           description: El usuario no tiene rol ROLE_ADMIN
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "201":
-          description: Destino creado
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/DestinoResponseDTO"
-        "401":
-          description: Token ausente o invalido
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "409":
-          description: Ya existe un destino con ese nombre
           content:
             application/json:
               schema:
@@ -435,12 +436,6 @@ paths:
           format: int64
         example: 1
       responses:
-        "500":
-          description: Error interno del servidor
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
         "400":
           description: Identificador de destino invalido
           content:
@@ -461,6 +456,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ResenaResponseDTO"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
       security: []
     post:
       tags:
@@ -485,24 +486,6 @@ paths:
               $ref: "#/components/schemas/ResenaDTO"
         required: true
       responses:
-        "500":
-          description: Error interno del servidor
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "404":
-          description: Destino no encontrado
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "403":
-          description: El usuario no tiene rol ROLE_USER
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
         "201":
           description: Resena creada
           content:
@@ -515,14 +498,32 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
-        "409":
-          description: El usuario ya publico una resena para este destino
+        "403":
+          description: El usuario no tiene rol ROLE_USER
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "404":
+          description: Destino no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "500":
+          description: Error interno del servidor
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
         "400":
           description: Datos de la resena o identificador invalidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "409":
+          description: El usuario ya publico una resena para este destino
           content:
             application/json:
               schema:
@@ -547,12 +548,6 @@ paths:
           format: int64
         example: 1
       responses:
-        "500":
-          description: Error interno del servidor
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
         "400":
           description: Identificador de destino invalido
           content:
@@ -573,6 +568,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ResenaResponseDTO"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
       security: []
     post:
       tags:
@@ -597,24 +598,6 @@ paths:
               $ref: "#/components/schemas/ResenaDTO"
         required: true
       responses:
-        "500":
-          description: Error interno del servidor
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "404":
-          description: Destino no encontrado
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "403":
-          description: El usuario no tiene rol ROLE_USER
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
         "201":
           description: Resena creada
           content:
@@ -627,14 +610,32 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
-        "409":
-          description: El usuario ya publico una resena para este destino
+        "403":
+          description: El usuario no tiene rol ROLE_USER
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "404":
+          description: Destino no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "500":
+          description: Error interno del servidor
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
         "400":
           description: Datos de la resena o identificador invalidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "409":
+          description: El usuario ya publico una resena para este destino
           content:
             application/json:
               schema:
@@ -656,6 +657,18 @@ paths:
               $ref: "#/components/schemas/UsuarioDTO"
         required: true
       responses:
+        "201":
+          description: Usuario registrado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponseDTO"
+        "409":
+          description: El correo electronico ya esta registrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
         "500":
           description: Error interno del servidor
           content:
@@ -668,18 +681,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
-        "409":
-          description: El correo electronico ya esta registrado
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "201":
-          description: Usuario registrado correctamente
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AuthResponseDTO"
       security: []
   /api/v1/auth/login:
     post:
@@ -696,6 +697,18 @@ paths:
               $ref: "#/components/schemas/LoginDTO"
         required: true
       responses:
+        "400":
+          description: Datos de acceso invalidos o errores de validacion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "200":
+          description: Autenticacion correcta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponseDTO"
         "500":
           description: Error interno del servidor
           content:
@@ -708,19 +721,88 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
+      security: []
+  /api/v1/auth/2fa/verify:
+    post:
+      tags:
+      - Autenticacion
+      summary: Segunda fase del login con 2FA
+      description: Valida el challenge token recibido en /login junto al codigo TOTP
+        o de recuperacion.
+      operationId: verify2fa
+      parameters:
+      - name: X-2FA-Challenge
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwoFactorVerifyDTO"
+        required: true
+      responses:
         "200":
-          description: Autenticacion correcta
+          description: OK
           content:
-            application/json:
+            '*/*':
               schema:
                 $ref: "#/components/schemas/AuthResponseDTO"
-        "400":
-          description: Datos de acceso invalidos o errores de validacion
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
       security: []
+  /api/v1/auth/2fa/setup:
+    post:
+      tags:
+      - Autenticacion
+      summary: Iniciar configuracion de 2FA
+      description: Genera el secreto TOTP y devuelve el QR. Requiere JWT; 2FA queda
+        pendiente hasta confirmar un codigo.
+      operationId: setup2fa
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TwoFactorSetupDTO"
+  /api/v1/auth/2fa/enable:
+    post:
+      tags:
+      - Autenticacion
+      summary: Confirmar y activar 2FA
+      description: Valida un codigo TOTP real y entrega los codigos de recuperacion
+        de un solo uso.
+      operationId: enable2fa
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwoFactorCodeDTO"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TwoFactorRecoveryCodesDTO"
+  /api/v1/auth/2fa/disable:
+    post:
+      tags:
+      - Autenticacion
+      summary: Desactivar 2FA
+      description: Elimina el secreto y los codigos de recuperacion. Requiere la contrasena
+        del usuario.
+      operationId: disable2fa
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwoFactorDisableDTO"
+        required: true
+      responses:
+        "204":
+          description: No Content
   /api/v1/reservas/mis-reservas:
     get:
       tags:
@@ -729,8 +811,8 @@ paths:
       description: Devuelve las reservas del usuario asociado al token JWT.
       operationId: listarMisReservas
       responses:
-        "500":
-          description: Error interno del servidor
+        "401":
+          description: Token ausente o invalido
           content:
             application/json:
               schema:
@@ -741,8 +823,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
-        "401":
-          description: Token ausente o invalido
+        "500":
+          description: Error interno del servidor
           content:
             application/json:
               schema:
@@ -775,24 +857,6 @@ paths:
           format: int64
         example: 1
       responses:
-        "500":
-          description: Error interno del servidor
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "400":
-          description: Identificador de destino invalido
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "404":
-          description: Destino no encontrado
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
         "502":
           description: Error de integracion con el proveedor del clima
           content:
@@ -805,6 +869,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ClimaResponseDTO"
+        "400":
+          description: Identificador de destino invalido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "404":
+          description: Destino no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
       security: []
   /api/v1/reservas/{id}:
     delete:
@@ -823,14 +905,8 @@ paths:
           format: int64
         example: 25
       responses:
-        "500":
-          description: Error interno del servidor
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "403":
-          description: El usuario no tiene rol ROLE_ADMIN
+        "401":
+          description: Token ausente o invalido
           content:
             application/json:
               schema:
@@ -849,8 +925,14 @@ paths:
                 $ref: "#/components/schemas/ErrorResponseDTO"
         "204":
           description: Reserva eliminada correctamente
-        "401":
-          description: Token ausente o invalido
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "403":
+          description: El usuario no tiene rol ROLE_ADMIN
           content:
             application/json:
               schema:
@@ -875,20 +957,8 @@ paths:
           format: int64
         example: 10
       responses:
-        "404":
-          description: Resena no encontrada
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "500":
-          description: Error interno del servidor
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "403":
-          description: El usuario no tiene rol ROLE_ADMIN
+        "401":
+          description: Token ausente o invalido
           content:
             application/json:
               schema:
@@ -899,14 +969,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
-        "401":
-          description: Token ausente o invalido
+        "500":
+          description: Error interno del servidor
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
         "204":
           description: Resena eliminada correctamente
+        "403":
+          description: El usuario no tiene rol ROLE_ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "404":
+          description: Resena no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
       security:
       - bearerAuth: []
   /api/v1/resenas/{id}:
@@ -927,20 +1009,8 @@ paths:
           format: int64
         example: 10
       responses:
-        "404":
-          description: Resena no encontrada
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "500":
-          description: Error interno del servidor
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponseDTO"
-        "403":
-          description: El usuario no tiene rol ROLE_ADMIN
+        "401":
+          description: Token ausente o invalido
           content:
             application/json:
               schema:
@@ -951,14 +1021,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
-        "401":
-          description: Token ausente o invalido
+        "500":
+          description: Error interno del servidor
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
         "204":
           description: Resena eliminada correctamente
+        "403":
+          description: El usuario no tiene rol ROLE_ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "404":
+          description: Resena no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
       security:
       - bearerAuth: []
 components:
@@ -1234,7 +1316,6 @@ components:
           description: Nombre completo del usuario
           example: Jose Alonso Macias
         correo:
-          minLength: 0
           type: string
           description: Correo electronico unico del usuario
           format: email
@@ -1266,6 +1347,15 @@ components:
           example: 86400
         usuario:
           $ref: "#/components/schemas/UsuarioResponseDTO"
+        requiresTwoFactor:
+          type: boolean
+          description: true cuando el login requiere el codigo 2FA antes de entregar
+            el token
+          example: false
+        challengeToken:
+          type: string
+          description: Token temporal de un solo paso usado en /auth/2fa/verify
+          example: eyJhbGciOiJIUzI1NiJ9.challenge
       description: Respuesta de autenticacion con el token JWT y los datos del usuario
     UsuarioResponseDTO:
       type: object
@@ -1291,6 +1381,11 @@ components:
           enum:
           - ROLE_USER
           - ROLE_ADMIN
+        twoFactorEnabled:
+          type: boolean
+          description: Indica si el usuario tiene la autenticacion de dos factores
+            activa
+          example: false
       description: Datos publicos de un usuario de la plataforma
     LoginDTO:
       required:
@@ -1313,6 +1408,65 @@ components:
           format: password
           example: Admin1234!
       description: Credenciales para iniciar sesion
+    TwoFactorVerifyDTO:
+      required:
+      - code
+      type: object
+      properties:
+        code:
+          maxLength: 64
+          minLength: 0
+          type: string
+          description: Codigo TOTP de 6 digitos o uno de los codigos de recuperacion
+          example: "123456"
+      description: Codigo enviado en la segunda fase del login
+    TwoFactorSetupDTO:
+      type: object
+      properties:
+        secret:
+          type: string
+          description: Secreto Base32 que debe importarse en la app autenticadora
+        otpauthUri:
+          type: string
+          description: "URI otpauth:// compatible con Google Authenticator, Authy,\
+            \ etc."
+        qrCodeDataUri:
+          type: string
+          description: "Imagen QR en formato data:image/png;base64,..."
+      description: Secreto TOTP y QR para configurar la autenticacion de dos factores
+    TwoFactorCodeDTO:
+      required:
+      - code
+      type: object
+      properties:
+        code:
+          maxLength: 6
+          minLength: 6
+          pattern: "\\d{6}"
+          type: string
+          description: Codigo de 6 digitos mostrado por la app autenticadora
+          example: "123456"
+      description: Codigo TOTP de 6 digitos para confirmar la activacion de 2FA
+    TwoFactorRecoveryCodesDTO:
+      type: object
+      properties:
+        codes:
+          type: array
+          description: Codigos en texto plano. Se muestran una sola vez.
+          items:
+            type: string
+            description: Codigos en texto plano. Se muestran una sola vez.
+      description: Codigos de recuperacion de un solo uso generados al activar 2FA
+    TwoFactorDisableDTO:
+      required:
+      - password
+      type: object
+      properties:
+        password:
+          type: string
+          description: Contraseña del usuario
+          example: User1234!
+      description: Contraseña requerida para desactivar 2FA
     ClimaResponseDTO:
       type: object
       properties:
@@ -1359,6 +1513,7 @@ components:
           format: date-time
           example: 2026-11-11T15:30:00Z
       description: Informacion climatologica actual de un destino obtenida de OpenWeather
+        o Open-Meteo
   securitySchemes:
     bearerAuth:
       type: http

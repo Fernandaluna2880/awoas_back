@@ -46,6 +46,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         try {
             if (jwtUtils.isTokenValid(token)
+                    && !jwtUtils.isTwoFactorChallengeToken(token)
                     && SecurityContextHolder.getContext().getAuthentication() == null) {
 
                 String username = jwtUtils.extractUsername(token);

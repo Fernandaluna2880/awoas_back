@@ -64,7 +64,7 @@ public class ResenaService {
                 ));
 
         if (!esAdmin
-                && !resena.getUsuario().getCorreo().equalsIgnoreCase(correoUsuario)) {
+                && !resena.getUsuario().getEmail().equalsIgnoreCase(correoUsuario)) {
             throw new AccessDeniedException(
                     "No puede eliminar una resena que pertenece a otro usuario"
             );
@@ -74,7 +74,7 @@ public class ResenaService {
     }
 
     private Usuario findUsuario(String correo) {
-        return usuarioRepository.findByCorreoIgnoreCase(correo)
+        return usuarioRepository.findByEmailIgnoreCase(correo)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Usuario no encontrado con correo " + correo
                 ));

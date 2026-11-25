@@ -67,6 +67,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(
                                 "/api/v1/auth/**",
+                                "/uploads/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/webjars/**",
@@ -77,12 +78,15 @@ public class SecurityConfig {
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/destinos/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/destinos/*/resenas", "/api/v1/destinos/*/reseñas").hasRole("USER")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/reservas").hasRole("USER")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/reservas/mis-reservas").hasRole("USER")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/reservas/*/cancelar").hasAnyRole("USER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/destinos/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/destinos/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/destinos/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/destinos/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/reservas").hasRole("USER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/reservas/mis-reservas").hasRole("USER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/reservas/codigo/**").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/reservas/*/estado").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/reservas/*/cancelar").hasAnyRole("USER", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/reservas").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/reservas/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/resenas/**", "/api/v1/reseñas/**")
@@ -105,10 +109,10 @@ public class SecurityConfig {
                         .toList()
         );
         configuration.setAllowedMethods(
-                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
+                List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
         );
         configuration.setAllowedHeaders(
-                List.of("Authorization", "Content-Type", "Accept")
+                List.of("Authorization", "Content-Type", "Accept", "X-2FA-Challenge")
         );
         configuration.setExposedHeaders(List.of("Authorization"));
         configuration.setAllowCredentials(true);
