@@ -31,6 +31,11 @@ public class DestinoService {
     private static final List<EstadoReserva> ESTADOS_ACTIVOS =
             List.of(EstadoReserva.PENDIENTE, EstadoReserva.CONFIRMADA);
 
+    private static final int DURACION_POR_DEFECTO = 120;
+    private static final int DURACION_MINIMA = 15;
+    private static final int DURACION_MAXIMA = 1440;
+    private static final int LONGITUD_RESUMEN = 500;
+
     private final DestinoRepository destinoRepository;
     private final ReservaRepository reservaRepository;
     private final DtoMapper dtoMapper;
@@ -150,6 +155,10 @@ public class DestinoService {
         destino.setEstadoMexico(dto.estadoMexico().trim());
         destino.setCiudadMunicipio(dto.ciudadMunicipio().trim());
         destino.setDescripcion(dto.descripcion().trim());
+        destino.setDescripcionExperiencia(resumenExperiencia(
+                dto.descripcionExperiencia(), dto.descripcion()
+        ));
+        destino.setDuracionMinutos(normalizarDuracion(dto.duracionMinutos()));
         destino.setCategoria(dto.categoria().trim());
         destino.setLatitud(dto.latitud());
         destino.setLongitud(dto.longitud());
@@ -161,6 +170,32 @@ public class DestinoService {
                 ? (imagenes.isEmpty() ? null : imagenes.get(0))
                 : dto.imagenPrincipal().trim());
         destino.setActivo(dto.activo() == null ? Boolean.TRUE : dto.activo());
+    }
+
+    private String resumenExperiencia(String descripcionExperiencia, String descripcion) {
+        String fuente = descripcionExperiencia == null || descripcionExperiencia.isBlank()
+                ? descripcion
+                : descripcionExperiencia;
+        if (fuente == null) {
+            return "";
+        }
+        String texto = fuente.trim();
+        return texto.length() <= LONGITUD_RESUMEN
+                ? texto
+                : texto.substring(0, LONGITUD_RESUMEN - 3).trim() + "...";
+    }
+
+    private Integer normalizarDuracion(Integer duracion) {
+        if (duracion == null) {
+            return DURACION_POR_DEFECTO;
+        }
+        if (duracion < DURACION_MINIMA || duracion > DURACION_MAXIMA) {
+            throw new BadRequestException(
+                    "La duracion de la experiencia debe estar entre " + DURACION_MINIMA
+                            + " y " + DURACION_MAXIMA + " minutos"
+            );
+        }
+        return duracion;
     }
 
     private void validarNombreUnico(String nombre, String nombreActual) {

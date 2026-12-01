@@ -54,6 +54,13 @@ public class Destino {
     @Column(name = "descripcion", nullable = false, length = 2000)
     private String descripcion;
 
+    @Column(name = "descripcion_experiencia", length = 500)
+    private String descripcionExperiencia;
+
+    @Column(name = "duracion_minutos", nullable = false)
+    @Builder.Default
+    private Integer duracionMinutos = 120;
+
     @Column(name = "categoria", nullable = false, length = 100)
     private String categoria;
 

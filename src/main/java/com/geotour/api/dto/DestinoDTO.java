@@ -3,6 +3,7 @@ package com.geotour.api.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -37,6 +38,15 @@ public record DestinoDTO(
         @NotBlank(message = "La categoria es obligatoria")
         @Size(max = 100, message = "La categoria no puede superar los 100 caracteres")
         String categoria,
+
+        @Schema(description = "Descripcion breve de la experiencia turistica", example = "Paseo en lancha por la laguna con parada para nadar", maxLength = 500)
+        @Size(max = 500, message = "La descripcion de la experiencia no puede superar los 500 caracteres")
+        String descripcionExperiencia,
+
+        @Schema(description = "Duracion estimada de la experiencia en minutos", example = "180", minimum = "15", maximum = "1440")
+        @Min(value = 15, message = "La duracion de la experiencia debe ser al menos 15 minutos")
+        @Max(value = 1440, message = "La duracion de la experiencia no puede superar 1440 minutos")
+        Integer duracionMinutos,
 
         @Schema(description = "Latitud dentro de Mexico (14.5 a 32.8)", example = "20.6829", requiredMode = Schema.RequiredMode.REQUIRED)
         @NotNull(message = "La latitud es obligatoria")

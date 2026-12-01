@@ -84,6 +84,8 @@ public class DataSeeder implements CommandLineRunner {
                     .estadoMexico(item.estadoMexico())
                     .ciudadMunicipio(item.ciudadMunicipio())
                     .descripcion(item.descripcion())
+                    .descripcionExperiencia(item.descripcionExperiencia())
+                    .duracionMinutos(item.duracionMinutos())
                     .categoria(item.categoria())
                     .latitud(item.latitud())
                     .longitud(item.longitud())
@@ -108,7 +110,9 @@ public class DataSeeder implements CommandLineRunner {
             BigDecimal precio,
             Integer capacidad,
             String horarios,
-            String imagen
+            String imagen,
+            String descripcionExperiencia,
+            Integer duracionMinutos
     ) {
     }
 
@@ -118,42 +122,63 @@ public class DataSeeder implements CommandLineRunner {
                     "Zona arqueologica maya y una de las siete maravillas del mundo moderno.",
                     "Arqueologia", 20.6829, -88.5678, new BigDecimal("850.00"), 30,
                     "08:00,10:00,12:00,15:00",
-                    "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Chichen-itza_pyramid_of_kukulcan.jpg/640px-Chichen-itza_pyramid_of_kukulcan.jpg"
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Chichen-itza_pyramid_of_kukulcan.jpg/640px-Chichen-itza_pyramid_of_kukulcan.jpg",
+                    "Recorrido guiado por la Piramide de Kukulcan, el Gran Juego de Pelota y el observatorio, con tiempo para fotografias.",
+                    180
             ),
             new DestinoSemilla(
                     "Teotihuacan", "Estado de Mexico", "San Juan Teotihuacan",
                     "Ciudad prehispanica conocida por la Piramide del Sol y la Avenida de los Muertos.",
                     "Arqueologia", 19.6925, -98.8439, new BigDecimal("650.00"), 40,
                     "09:00,11:00,13:00,16:00",
-                    "https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Teotihuacan_-_Pir%C3%A1mide_del_Sol.jpg/640px-Teotihuacan_-_Pir%C3%A1mide_del_Sol.jpg"
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Teotihuacan_-_Pir%C3%A1mide_del_Sol.jpg/640px-Teotihuacan_-_Pir%C3%A1mide_del_Sol.jpg",
+                    "Caminata por la Avenida de los Muertos y las piramides del Sol y la Luna con guia certificado.",
+                    150
             ),
             new DestinoSemilla(
                     "Palenque", "Chiapas", "Palenque",
                     "Ciudad maya rodeada de selva, declarada Patrimonio de la Humanidad.",
                     "Arqueologia", 17.4844, -91.8399, new BigDecimal("720.00"), 25,
                     "08:00,10:00,14:00",
-                    "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Palenque_Templo_de_las_Inscripciones.jpg/640px-Palenque_Templo_de_las_Inscripciones.jpg"
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Palenque_Templo_de_las_Inscripciones.jpg/640px-Palenque_Templo_de_las_Inscripciones.jpg",
+                    "Recorrido por el Templo de las Inscripciones y el Palacio entre selva y cascadas.",
+                    120
             ),
             new DestinoSemilla(
                     "Barrancas del Cobre", "Chihuahua", "Creel",
                     "Sistema de cañones más grande del mundo, ideal para turismo de aventura.",
                     "Naturaleza", 27.7439, -107.6375, new BigDecimal("1250.00"), 20,
                     "07:00,09:00,13:00",
-                    "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Barrancas_del_Cobre.jpg/640px-Barrancas_del_Cobre.jpg"
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Barrancas_del_Cobre.jpg/640px-Barrancas_del_Cobre.jpg",
+                    "Paseo en tren turistico por cañones, miradores y cascadas con paradas para fotografias.",
+                    240
             ),
             new DestinoSemilla(
                     "Cancun", "Quintana Roo", "Cancun",
                     "Destino de playa con aguas turquesas, hoteles y actividades acuaticas.",
                     "Playas", 21.1619, -86.8515, new BigDecimal("1800.00"), 50,
                     "08:00,10:00,12:00,14:00,16:00",
-                    "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Cancun_beach.jpg/640px-Cancun_beach.jpg"
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Cancun_beach.jpg/640px-Cancun_beach.jpg",
+                    "Paseo en lancha por la laguna y el arrecife con parada para nadar y observar vida marina.",
+                    180
             ),
             new DestinoSemilla(
                     "Oaxaca", "Oaxaca", "Oaxaca de Juarez",
                     "Ciudad colonial reconocida por su gastronomia, artesania y el Monte Alban.",
                     "Cultura", 17.0732, -96.7266, new BigDecimal("950.00"), 35,
                     "09:00,11:00,15:00",
-                    "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Oaxaca_city_center.jpg/640px-Oaxaca_city_center.jpg"
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Oaxaca_city_center.jpg/640px-Oaxaca_city_center.jpg",
+                    "Tour por el centro historico, el Mercado 20 de Noviembre y el Templo de Santo Domingo.",
+                    150
+            ),
+            new DestinoSemilla(
+                    "Museo Nacional de Antropología", "Ciudad de México", "Miguel Hidalgo",
+                    "Museo dedicado a las culturas prehispanicas de Mexico y su patrimonio arqueologico.",
+                    "Museos", 19.4262, -99.1864, new BigDecimal("450.00"), 25,
+                    "09:00,11:00,14:00,16:00",
+                    "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Museo_Nacional_de_Antropolog%C3%ADa_%28M%C3%A9xico%29.jpg/640px-Museo_Nacional_de_Antropolog%C3%ADa_%28M%C3%A9xico%29.jpg",
+                    "Tour guiado por las salas maya, mexica y olmeca con explicacion de las piezas mas representativas.",
+                    120
             )
     );
 }

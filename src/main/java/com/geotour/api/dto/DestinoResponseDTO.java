@@ -22,6 +22,12 @@ public record DestinoResponseDTO(
         @Schema(description = "Descripcion del destino", example = "Zona arqueologica maya")
         String descripcion,
 
+        @Schema(description = "Descripcion breve de lo que se realiza en la experiencia", example = "Recorrido guiado por el sitio arqueologico")
+        String descripcionExperiencia,
+
+        @Schema(description = "Duracion estimada de la experiencia en minutos", example = "180")
+        Integer duracionMinutos,
+
         @Schema(description = "Categoria turistica", example = "Arqueologia")
         String categoria,
 

@@ -39,6 +39,19 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
             @Param("estadosActivos") Collection<EstadoReserva> estadosActivos
     );
 
+    @Query("""
+            SELECT r FROM Reserva r
+            WHERE r.usuario.id = :usuarioId
+              AND r.fechaReserva = :fecha
+              AND r.estado IN :estadosActivos
+            ORDER BY r.horaInicio ASC
+            """)
+    List<Reserva> findActivasPorUsuarioYFecha(
+            @Param("usuarioId") Long usuarioId,
+            @Param("fecha") LocalDate fecha,
+            @Param("estadosActivos") Collection<EstadoReserva> estadosActivos
+    );
+
     @Query(value = """
             SELECT r.* FROM reservas r
             WHERE (CAST(:usuarioId AS bigint) IS NULL OR r.usuario_id = CAST(:usuarioId AS bigint))

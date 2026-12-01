@@ -23,6 +23,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -78,6 +79,10 @@ public class Reserva {
 
     @Column(name = "precio_total", nullable = false, precision = 12, scale = 2)
     private BigDecimal precioTotal;
+
+    @Column(name = "monto_reembolso", nullable = false, precision = 12, scale = 2)
+    @Builder.Default
+    private BigDecimal montoReembolso = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
     @Column(name = "notas_especiales", length = 1000)
     private String notasEspeciales;

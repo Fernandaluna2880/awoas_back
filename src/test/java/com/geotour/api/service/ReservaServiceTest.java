@@ -25,6 +25,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,6 +33,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -115,6 +117,26 @@ class ReservaServiceTest {
     }
 
     @Test
+    void crearRechazaExperienciaQueSeTraslapaConOtraDelMismoDia() {
+        Usuario usuario = Usuario.builder().id(1L).email("user@geotour.mx").build();
+        Destino destino = destinoConCapacidad(30);
+        ReservaDTO dto = dtoCon(LocalTime.of(11, 0), 2);
+
+        stubUsuarioDestino(usuario, destino);
+        when(reservaRepository.existsByCodigoReservaIgnoreCase(anyString())).thenReturn(false);
+        when(reservaRepository.sumAsistentesPorHorario(any(), any(), any(), anyCollection())).thenReturn(0L);
+        when(reservaRepository.findActivasPorUsuarioYFecha(
+                eq(1L), eq(dto.fechaReserva()), anyCollection()
+        )).thenReturn(List.of(reservaCon(usuario)));
+
+        assertThatThrownBy(() -> reservaService.crear(dto, "user@geotour.mx"))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("Chichen Itza")
+                .hasMessageContaining("traslapen");
+        verify(reservaRepository, never()).save(any());
+    }
+
+    @Test
     void cancelarPermiteAUnAdministradorAunqueNoSeaElDueno() {
         Usuario otro = Usuario.builder().id(2L).email("otro@geotour.mx").build();
         Reserva reserva = reservaCon(otro);
@@ -137,6 +159,38 @@ class ReservaServiceTest {
         assertThatThrownBy(() -> reservaService.cancelar(5L, "user@geotour.mx", false))
                 .isInstanceOf(AccessDeniedException.class);
         assertThat(reserva.getEstado()).isEqualTo(EstadoReserva.PENDIENTE);
+    }
+
+    @Test
+    void cancelarConSieteDiasDeAnticipacionAplicaReembolsoDelSetentaPorCiento() {
+        Usuario usuario = Usuario.builder().id(1L).email("user@geotour.mx").build();
+        Reserva reserva = reservaCon(
+                usuario, LocalDate.now(tiempoService.ZONA_MEXICO).plusDays(10)
+        );
+
+        when(reservaRepository.findById(5L)).thenReturn(Optional.of(reserva));
+        when(reservaRepository.save(any(Reserva.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        reservaService.cancelar(5L, "user@geotour.mx", false);
+
+        assertThat(reserva.getEstado()).isEqualTo(EstadoReserva.CANCELADA);
+        assertThat(reserva.getMontoReembolso()).isEqualByComparingTo("1190.00");
+    }
+
+    @Test
+    void cancelarSinLaAnticipacionRequeridaSeRechaza() {
+        Usuario usuario = Usuario.builder().id(1L).email("user@geotour.mx").build();
+        Reserva reserva = reservaCon(
+                usuario, LocalDate.now(tiempoService.ZONA_MEXICO).plusDays(3)
+        );
+
+        when(reservaRepository.findById(5L)).thenReturn(Optional.of(reserva));
+
+        assertThatThrownBy(() -> reservaService.cancelar(5L, "user@geotour.mx", false))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("7 dias");
+        assertThat(reserva.getEstado()).isEqualTo(EstadoReserva.PENDIENTE);
+        verify(reservaRepository, never()).save(any());
     }
 
     private void stubUsuarioDestino(Usuario usuario, Destino destino) {
@@ -168,12 +222,16 @@ class ReservaServiceTest {
     }
 
     private Reserva reservaCon(Usuario usuario) {
+        return reservaCon(usuario, LocalDate.now(tiempoService.ZONA_MEXICO).plusDays(1));
+    }
+
+    private Reserva reservaCon(Usuario usuario, LocalDate fecha) {
         return Reserva.builder()
                 .id(5L)
                 .codigoReserva("GT-MX-2026-0001")
                 .usuario(usuario)
                 .destino(destinoConCapacidad(30))
-                .fechaReserva(LocalDate.now(tiempoService.ZONA_MEXICO).plusDays(1))
+                .fechaReserva(fecha)
                 .horaInicio(LocalTime.of(10, 0))
                 .numeroAsistentes(2)
                 .precioTotal(new BigDecimal("1700.00"))
@@ -185,8 +243,10 @@ class ReservaServiceTest {
     private ReservaResponseDTO respuesta(ReservaDTO dto, BigDecimal precioTotal) {
         return new ReservaResponseDTO(
                 1L, "GT-MX-2026-0001", 1L, "user@geotour.mx", "Usuario Demo",
-                10L, "Chichen Itza", dto.fechaReserva(), dto.horaInicio(), dto.numeroAsistentes(),
-                precioTotal, dto.notasEspeciales(), "PENDIENTE", LocalDateTime.now()
+                10L, "Chichen Itza", "Recorrido guiado", 180,
+                dto.fechaReserva(), dto.horaInicio(), dto.numeroAsistentes(),
+                precioTotal, BigDecimal.ZERO.setScale(2), dto.notasEspeciales(),
+                "PENDIENTE", LocalDateTime.now()
         );
     }
 }

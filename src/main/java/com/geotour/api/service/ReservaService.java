@@ -24,6 +24,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -35,6 +36,12 @@ public class ReservaService {
 
     private static final List<EstadoReserva> ESTADOS_ACTIVOS =
             List.of(EstadoReserva.PENDIENTE, EstadoReserva.CONFIRMADA);
+
+    private static final int DIAS_ANTICIPACION_CANCELACION = 7;
+    private static final BigDecimal PORCENTAJE_REEMBOLSO = new BigDecimal("0.70");
+    private static final int DURACION_POR_DEFECTO = 120;
+    private static final int DURACION_MINIMA = 15;
+    private static final DateTimeFormatter FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm");
 
     private final ReservaRepository reservaRepository;
     private final UsuarioRepository usuarioRepository;
@@ -67,6 +74,8 @@ public class ReservaService {
         if (reservados + dto.numeroAsistentes() > capacidad) {
             throw new ConflictException("No hay disponibilidad suficiente para la fecha y hora seleccionadas");
         }
+
+        validarTraslapeExperiencias(usuario.getId(), dto, destino);
 
         BigDecimal precioTotal = destino.getPrecioBasePorPersona()
                 .multiply(BigDecimal.valueOf(dto.numeroAsistentes()))
@@ -130,6 +139,9 @@ public class ReservaService {
     @Transactional
     public ReservaResponseDTO cambiarEstado(Long id, CambiarEstadoReservaDTO dto) {
         Reserva reserva = findById(id);
+        if (dto.estado() == EstadoReserva.CANCELADA && reserva.getEstado() != EstadoReserva.CANCELADA) {
+            reserva.setMontoReembolso(calcularReembolso(reserva));
+        }
         reserva.setEstado(dto.estado());
         return dtoMapper.toReservaResponse(reservaRepository.save(reserva));
     }
@@ -144,7 +156,11 @@ public class ReservaService {
         if (reserva.getEstado() == EstadoReserva.CANCELADA) {
             throw new BadRequestException("La reserva ya se encuentra cancelada");
         }
+        if (!esAdmin) {
+            validarAnticipacionCancelacion(reserva);
+        }
 
+        reserva.setMontoReembolso(calcularReembolso(reserva));
         reserva.setEstado(EstadoReserva.CANCELADA);
         return dtoMapper.toReservaResponse(reservaRepository.save(reserva));
     }
@@ -152,6 +168,71 @@ public class ReservaService {
     @Transactional
     public void eliminar(Long id) {
         reservaRepository.delete(findById(id));
+    }
+
+    private void validarTraslapeExperiencias(
+            Long usuarioId, ReservaDTO dto, Destino destinoNuevo
+    ) {
+        List<Reserva> reservasDelDia = reservaRepository.findActivasPorUsuarioYFecha(
+                usuarioId, dto.fechaReserva(), ESTADOS_ACTIVOS
+        );
+
+        LocalDateTime inicioNuevo = dto.fechaReserva().atTime(dto.horaInicio());
+        LocalDateTime finNuevo = inicioNuevo.plusMinutes(duracionMinutos(destinoNuevo));
+
+        for (Reserva existente : reservasDelDia) {
+            LocalDateTime inicioExistente = existente.getFechaReserva().atTime(existente.getHoraInicio());
+            LocalDateTime finExistente = inicioExistente.plusMinutes(
+                    existente.getDestino() == null
+                            ? DURACION_POR_DEFECTO
+                            : duracionMinutos(existente.getDestino())
+            );
+
+            boolean seTraslapan = inicioNuevo.isBefore(finExistente)
+                    && inicioExistente.isBefore(finNuevo);
+            if (seTraslapan) {
+                String nombre = existente.getDestino() == null
+                        ? "Experiencia registrada"
+                        : existente.getDestino().getNombre();
+                throw new ConflictException(
+                        "Ya tienes la experiencia \"" + nombre + "\" reservada el "
+                                + dto.fechaReserva() + " de " + FORMATO_HORA.format(inicioExistente)
+                                + " a " + FORMATO_HORA.format(finExistente)
+                                + ". Tu nueva experiencia seria de " + FORMATO_HORA.format(inicioNuevo)
+                                + " a " + FORMATO_HORA.format(finNuevo)
+                                + ". Elige otro horario para evitar que se traslapen."
+                );
+            }
+        }
+    }
+
+    private void validarAnticipacionCancelacion(Reserva reserva) {
+        LocalDateTime inicio = reserva.getFechaReserva().atTime(reserva.getHoraInicio());
+        LocalDateTime limite = inicio.minusDays(DIAS_ANTICIPACION_CANCELACION);
+        if (LocalDateTime.now(tiempoService.ZONA_MEXICO).isAfter(limite)) {
+            DateTimeFormatter formatoLimite = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+            throw new BadRequestException(
+                    "Solo puedes cancelar con al menos 7 dias de anticipacion al inicio de la experiencia. "
+                            + "El plazo para esta reserva termino el " + formatoLimite.format(limite)
+                            + " (hora de Mexico)."
+            );
+        }
+    }
+
+    private BigDecimal calcularReembolso(Reserva reserva) {
+        if (reserva.getPrecioTotal() == null) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        return reserva.getPrecioTotal()
+                .multiply(PORCENTAJE_REEMBOLSO)
+                .setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private int duracionMinutos(Destino destino) {
+        Integer duracion = destino.getDuracionMinutos();
+        return duracion == null || duracion < DURACION_MINIMA
+                ? DURACION_POR_DEFECTO
+                : duracion;
     }
 
     private String generarCodigoReserva() {

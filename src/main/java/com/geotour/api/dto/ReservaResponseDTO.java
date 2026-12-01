@@ -30,6 +30,12 @@ public record ReservaResponseDTO(
         @Schema(description = "Nombre del destino reservado", example = "Chichen Itza")
         String destinoNombre,
 
+        @Schema(description = "Descripcion breve de la experiencia reservada")
+        String descripcionExperiencia,
+
+        @Schema(description = "Duracion estimada de la experiencia en minutos", example = "180")
+        Integer duracionMinutos,
+
         @Schema(description = "Fecha de la reserva", example = "2026-12-15", format = "date")
         LocalDate fechaReserva,
 
@@ -41,6 +47,9 @@ public record ReservaResponseDTO(
 
         @Schema(description = "Precio total", example = "2550.00")
         BigDecimal precioTotal,
+
+        @Schema(description = "Monto a reembolsar cuando la reserva se cancela con 7 dias o mas de anticipacion", example = "1785.00")
+        BigDecimal montoReembolso,
 
         @Schema(description = "Notas especiales")
         String notasEspeciales,
