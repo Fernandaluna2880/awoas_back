@@ -46,7 +46,7 @@ USER_EMAIL=usuario@geotour.mx
 USER_PASSWORD=User123!
 
 UPLOADS_DIR=/data/uploads/destinos
-OPENAPI_SERVER_URL=https://<backend>.up.railway.app
+OPENAPI_SERVER_URL=https://awoasback-production.up.railway.app
 OPENAPI_SERVER_DESCRIPTION=Servidor de producción
 ```
 
@@ -57,8 +57,8 @@ Así las imágenes subidas sobreviven a los redeploys.
 
 ## 4. Verificar
 
-- `https://<backend>.up.railway.app/v3/api-docs`
-- `https://<backend>.up.railway.app/swagger-ui.html`
+- `https://awoasback-production.up.railway.app/v3/api-docs`
+- `https://awoasback-production.up.railway.app/swagger-ui.html`
 
 ## Detalles relevantes
 
