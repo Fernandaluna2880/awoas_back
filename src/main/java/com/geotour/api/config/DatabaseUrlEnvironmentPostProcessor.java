@@ -1,5 +1,7 @@
 package com.geotour.api.config;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.env.EnvironmentPostProcessor;
 import org.springframework.core.Ordered;
@@ -23,15 +25,15 @@ import java.util.Map;
 public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
 
     private static final String SOURCE_NAME = "railwayDatabaseUrl";
+    private static final Log log = LogFactory.getLog(DatabaseUrlEnvironmentPostProcessor.class);
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
-        String[] candidates = {
-                rawValue(environment, "DATABASE_PRIVATE_URL"),
-                rawValue(environment, "DATABASE_URL")
-        };
+        // DATABASE_URL tiene prioridad sobre DATABASE_PRIVATE_URL.
+        String[] keys = {"DATABASE_URL", "DATABASE_PRIVATE_URL"};
 
-        for (String candidate : candidates) {
+        for (String key : keys) {
+            String candidate = rawValue(environment, key);
             if (candidate == null || candidate.isBlank()) {
                 continue;
             }
@@ -56,6 +58,7 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
                 }
             }
 
+            log.info("Base de datos configurada desde la variable " + key);
             environment.getPropertySources().addFirst(new MapPropertySource(SOURCE_NAME, props));
             return;
         }
