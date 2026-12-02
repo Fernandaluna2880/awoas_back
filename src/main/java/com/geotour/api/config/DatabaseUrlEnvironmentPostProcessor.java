@@ -26,36 +26,39 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
-        String raw = firstNonBlank(
-                environment.getProperty("DATABASE_PRIVATE_URL"),
-                environment.getProperty("DATABASE_URL")
-        );
+        String[] candidates = {
+                rawValue(environment, "DATABASE_PRIVATE_URL"),
+                rawValue(environment, "DATABASE_URL")
+        };
 
-        if (raw == null) {
+        for (String candidate : candidates) {
+            if (candidate == null || candidate.isBlank()) {
+                continue;
+            }
+
+            String raw = candidate.trim();
+            Map<String, Object> props = new HashMap<>();
+
+            if (raw.startsWith("jdbc:")) {
+                props.put("spring.datasource.url", raw);
+            } else {
+                ParsedUrl parsed = parse(raw);
+                if (parsed == null) {
+                    // Referencia sin resolver o formato desconocido: probar la siguiente.
+                    continue;
+                }
+                props.put("spring.datasource.url", parsed.jdbcUrl());
+                if (parsed.username() != null && !parsed.username().isEmpty()) {
+                    props.put("spring.datasource.username", parsed.username());
+                }
+                if (parsed.password() != null) {
+                    props.put("spring.datasource.password", parsed.password());
+                }
+            }
+
+            environment.getPropertySources().addFirst(new MapPropertySource(SOURCE_NAME, props));
             return;
         }
-
-        raw = raw.trim();
-
-        Map<String, Object> props = new HashMap<>();
-
-        if (raw.startsWith("jdbc:")) {
-            props.put("spring.datasource.url", raw);
-        } else {
-            ParsedUrl parsed = parse(raw);
-            if (parsed == null) {
-                return;
-            }
-            props.put("spring.datasource.url", parsed.jdbcUrl());
-            if (parsed.username() != null && !parsed.username().isEmpty()) {
-                props.put("spring.datasource.username", parsed.username());
-            }
-            if (parsed.password() != null) {
-                props.put("spring.datasource.password", parsed.password());
-            }
-        }
-
-        environment.getPropertySources().addFirst(new MapPropertySource(SOURCE_NAME, props));
     }
 
     private ParsedUrl parse(String raw) {
@@ -106,18 +109,22 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
         }
     }
 
-    private static String decode(String value) {
-        return URLDecoder.decode(value, StandardCharsets.UTF_8);
+    private static String rawValue(ConfigurableEnvironment environment, String key) {
+        // Leer del entorno del sistema evita que Spring intente resolver
+        // placeholders tipo ${{...}} en el valor y falle al arrancar.
+        Object value = environment.getSystemEnvironment().get(key);
+        if (value != null) {
+            return String.valueOf(value);
+        }
+        try {
+            return environment.getProperty(key);
+        } catch (RuntimeException exception) {
+            return null;
+        }
     }
 
-    private static String firstNonBlank(String first, String second) {
-        if (first != null && !first.isBlank()) {
-            return first;
-        }
-        if (second != null && !second.isBlank()) {
-            return second;
-        }
-        return null;
+    private static String decode(String value) {
+        return URLDecoder.decode(value, StandardCharsets.UTF_8);
     }
 
     @Override
