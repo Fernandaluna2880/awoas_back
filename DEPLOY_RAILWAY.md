@@ -19,7 +19,7 @@ de datos PostgreSQL de Railway. El frontend (`awoas_front`) consume esta API.
 ```env
 SPRING_PROFILES_ACTIVE=prod
 
-DATABASE_PRIVATE_URL=${{ Postgres.DATABASE_PRIVATE_URL }}
+DATABASE_URL=postgresql://postgres:TU_PASSWORD@postgres.railway.internal:5432/railway
 
 # Necesario en el primer arranque (BD vacía). Los scripts son idempotentes.
 SPRING_JPA_HIBERNATE_DDL_AUTO=update
