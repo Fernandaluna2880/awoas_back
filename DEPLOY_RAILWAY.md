@@ -3,7 +3,7 @@
 Este repositorio (`awoas_back`) se despliega con el `Dockerfile` incluido y una base
 de datos PostgreSQL de Railway. El frontend (`awoas_front`) consume esta API.
 
-> Guía completa (frontend + backend): ver `DEPLOY_RAILWAY.md` en el repo `awoas_front`.
+> La guía completa de despliegue (frontend + backend) se mantiene localmente y no se publica en GitHub.
 
 ## 1. Base de datos
 
