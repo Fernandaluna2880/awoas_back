@@ -1,0 +1,72 @@
+# Despliegue del backend GeoTour en Railway
+
+Este repositorio (`awoas_back`) se despliega con el `Dockerfile` incluido y una base
+de datos PostgreSQL de Railway. El frontend (`awoas_front`) consume esta API.
+
+> Guía completa (frontend + backend): ver `DEPLOY_RAILWAY.md` en el repo `awoas_front`.
+
+## 1. Base de datos
+
+1. En Railway: **New Project → Empty Project**.
+2. **New → Database → Add PostgreSQL** (servicio `Postgres`).
+
+## 2. Servicio backend
+
+1. **New → GitHub Repo → `awoas_back`**. Railway detecta `Dockerfile` y `railway.json`.
+2. **Settings → Networking → Generate Domain** y copia la URL pública.
+3. **Variables → Raw Editor** y pega:
+
+```env
+SPRING_PROFILES_ACTIVE=prod
+
+SPRING_DATASOURCE_URL=jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}
+SPRING_DATASOURCE_USERNAME=${{Postgres.PGUSER}}
+SPRING_DATASOURCE_PASSWORD=${{Postgres.PGPASSWORD}}
+
+# Necesario en el primer arranque (BD vacía). Los scripts son idempotentes.
+SPRING_JPA_HIBERNATE_DDL_AUTO=update
+SPRING_SQL_INIT_MODE=always
+
+JWT_SECRET_KEY=<openssl rand -hex 32>
+JWT_EXPIRATION_MS=86400000
+TWO_FACTOR_ISSUER=GeoTour
+TWO_FACTOR_ENCRYPTION_KEY=<openssl rand -hex 32>
+TWO_FACTOR_CHALLENGE_MS=300000
+TWO_FACTOR_RECOVERY_CODES=8
+
+OPENWEATHER_API_KEY=
+OPENWEATHER_BASE_URL=https://api.openweathermap.org/data/2.5
+CLIMA_CACHE_TTL_MINUTES=30
+
+CORS_ALLOWED_ORIGINS=https://<frontend>.up.railway.app
+
+ADMIN_EMAIL=admin@geotour.mx
+ADMIN_PASSWORD=Admin123!
+USER_EMAIL=usuario@geotour.mx
+USER_PASSWORD=User123!
+
+UPLOADS_DIR=/data/uploads/destinos
+OPENAPI_SERVER_URL=https://<backend>.up.railway.app
+OPENAPI_SERVER_DESCRIPTION=Servidor de producción
+```
+
+## 3. Volumen para imágenes (recomendado)
+
+**Settings → Volumes → Add Volume**, mount path `/data`.
+Así las imágenes subidas sobreviven a los redeploys.
+
+## 4. Verificar
+
+- `https://<backend>.up.railway.app/v3/api-docs`
+- `https://<backend>.up.railway.app/swagger-ui.html`
+
+## Detalles relevantes
+
+- **Puerto:** Railway inyecta `PORT`; `application.yml` usa
+  `${PORT:${SERVER_PORT:8080}}`.
+- **Esquema:** `schema.sql`/`data.sql` usan `IF NOT EXISTS` / `ON CONFLICT`, por lo
+  que `SPRING_SQL_INIT_MODE=always` es seguro. `DataSeeder` siembra roles, usuarios
+  y destinos de ejemplo de forma idempotente.
+- **Clima:** si `OPENWEATHER_API_KEY` está vacía, la app arranca igual (sin datos de
+  clima).
+- **No subas `.env`:** ya está en `.gitignore`; usa las variables de Railway.

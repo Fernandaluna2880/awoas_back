@@ -1,5 +1,6 @@
 server:
-  port: ${SERVER_PORT:8080}
+  # Railway inyecta PORT; SERVER_PORT se conserva para ejecucion local.
+  port: ${PORT:${SERVER_PORT:8080}}
 
 spring:
   application:
