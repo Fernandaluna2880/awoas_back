@@ -63,6 +63,8 @@ jobs:
     timeout-minutes: 20
     needs: ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment:
+      name: production
 
     steps:
       - name: Checkout del repositorio
