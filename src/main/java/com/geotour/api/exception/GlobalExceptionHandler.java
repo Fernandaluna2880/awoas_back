@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -181,14 +182,26 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.INTERNAL_SERVER_ERROR, exception.getMessage(), List.of(), request);
     }
 
-    @ApiResponse(responseCode = "400", description = "Método HTTP no soportado para esta ruta",
+    @ApiResponse(responseCode = "405", description = "Método HTTP no soportado para esta ruta",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponseDTO> handleMethodNotSupported(
             HttpRequestMethodNotSupportedException exception,
             HttpServletRequest request
     ) {
-        return build(HttpStatus.BAD_REQUEST, "Método HTTP no soportado para esta ruta", List.of(), request);
+        ErrorResponseDTO body = buildBody(
+                HttpStatus.METHOD_NOT_ALLOWED,
+                "Método HTTP no soportado para esta ruta",
+                List.of(),
+                request
+        );
+
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED);
+        if (exception.getSupportedHttpMethods() != null) {
+            response.allow(exception.getSupportedHttpMethods().toArray(new HttpMethod[0]));
+        }
+
+        return response.body(body);
     }
 
     @ApiResponse(responseCode = "400", description = "Parámetro obligatorio ausente",
@@ -216,7 +229,7 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.NOT_FOUND, "Recurso no encontrado", List.of(), request);
     }
 
-    @ApiResponse(responseCode = "400", description = "Tipo de contenido no soportado",
+    @ApiResponse(responseCode = "415", description = "Tipo de contenido no soportado",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponseDTO.class)))
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ErrorResponseDTO> handleMediaType(
@@ -224,7 +237,7 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         return build(
-                HttpStatus.BAD_REQUEST,
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
                 "Tipo de contenido no soportado",
                 List.of("Use application/json o multipart/form-data según el endpoint"),
                 request
@@ -248,7 +261,16 @@ public class GlobalExceptionHandler {
             List<String> errors,
             HttpServletRequest request
     ) {
-        ErrorResponseDTO body = new ErrorResponseDTO(
+        return ResponseEntity.status(status).body(buildBody(status, message, errors, request));
+    }
+
+    private ErrorResponseDTO buildBody(
+            HttpStatus status,
+            String message,
+            List<String> errors,
+            HttpServletRequest request
+    ) {
+        return new ErrorResponseDTO(
                 Instant.now(),
                 status.value(),
                 status.getReasonPhrase(),
@@ -256,7 +278,5 @@ public class GlobalExceptionHandler {
                 request.getRequestURI(),
                 errors
         );
-
-        return ResponseEntity.status(status).body(body);
     }
 }

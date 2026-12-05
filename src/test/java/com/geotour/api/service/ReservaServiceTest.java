@@ -120,10 +120,9 @@ class ReservaServiceTest {
     void crearRechazaExperienciaQueSeTraslapaConOtraDelMismoDia() {
         Usuario usuario = Usuario.builder().id(1L).email("user@geotour.mx").build();
         Destino destino = destinoConCapacidad(30);
-        ReservaDTO dto = dtoCon(LocalTime.of(11, 0), 2);
+        ReservaDTO dto = dtoCon(LocalTime.of(12, 0), 2);
 
         stubUsuarioDestino(usuario, destino);
-        when(reservaRepository.existsByCodigoReservaIgnoreCase(anyString())).thenReturn(false);
         when(reservaRepository.sumAsistentesPorHorario(any(), any(), any(), anyCollection())).thenReturn(0L);
         when(reservaRepository.findActivasPorUsuarioYFecha(
                 eq(1L), eq(dto.fechaReserva()), anyCollection()
@@ -207,6 +206,7 @@ class ReservaServiceTest {
                 .precioBasePorPersona(new BigDecimal("850.00"))
                 .capacidadPorHorario(capacidad)
                 .horariosDisponibles("10:00,12:00,15:00")
+                .duracionMinutos(180)
                 .activo(true)
                 .build();
     }

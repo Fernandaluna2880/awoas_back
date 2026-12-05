@@ -3,7 +3,9 @@ info:
   title: GeoTour API
   description: "API REST para la gestion de reservas turisticas, destinos, resenas\
     \ y consulta del clima. Los endpoints protegidos requieren un token JWT obtenido\
-    \ en /api/v1/auth/login."
+    \ en /api/v1/auth/login. Los errores usan el contrato ErrorResponseDTO. Un metodo\
+    \ HTTP no soportado responde 405 con el encabezado Allow; un Content-Type no\
+    \ soportado responde 415."
   contact:
     name: GeoTour
     email: soporte@geotour.com
@@ -365,6 +367,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
+        "405":
+          description: Metodo HTTP no soportado para esta ruta (incluye el encabezado Allow)
+          headers:
+            Allow:
+              description: Metodos permitidos para la ruta
+              schema:
+                type: string
+                example: GET,POST
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
       security: []
     post:
       tags:
@@ -412,6 +426,24 @@ paths:
                 $ref: "#/components/schemas/ErrorResponseDTO"
         "403":
           description: El usuario no tiene rol ROLE_ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "405":
+          description: Metodo HTTP no soportado para esta ruta (incluye el encabezado Allow)
+          headers:
+            Allow:
+              description: Metodos permitidos para la ruta
+              schema:
+                type: string
+                example: GET,POST
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "415":
+          description: Content-Type no soportado (se espera application/json)
           content:
             application/json:
               schema:
@@ -681,6 +713,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponseDTO"
+        "415":
+          description: Content-Type no soportado (se espera application/json)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
       security: []
   /api/v1/auth/login:
     post:
@@ -717,6 +755,12 @@ paths:
                 $ref: "#/components/schemas/ErrorResponseDTO"
         "401":
           description: Credenciales invalidas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponseDTO"
+        "415":
+          description: Content-Type no soportado (se espera application/json)
           content:
             application/json:
               schema:
