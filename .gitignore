@@ -19,3 +19,8 @@ frontend/dist-ssr/
 frontend/.env
 frontend/.env.local
 frontend/.env.*.local
+
+# Entregables locales (no subir al repo)
+github-workflows-cicd.zip
+informe_cicd_github_actions.md
+informe_cicd_github_actions.pdf

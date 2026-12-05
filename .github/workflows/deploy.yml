@@ -1,0 +1,183 @@
+name: CI/CD - GeoTour API
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: geotour-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: "17"
+  IMAGE_NAME: geotour-api
+
+jobs:
+  ci:
+    name: CI - Compilar, probar y empaquetar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17 (Temurin) con caché Maven
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Conceder permiso de ejecución a Maven Wrapper
+        run: chmod +x mvnw
+
+      - name: Compilación y validación estática
+        run: ./mvnw -B -ntp clean compile
+
+      - name: Ejecutar pruebas automatizadas
+        run: ./mvnw -B -ntp test
+
+      - name: Empaquetar artefacto JAR
+        run: ./mvnw -B -ntp package -DskipTests
+
+      - name: Publicar artefacto JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: geotour-api-jar
+          path: target/*.jar
+          if-no-files-found: error
+          retention-days: 7
+
+  docker:
+    name: Docker - Build & Push a Docker Hub
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Iniciar sesión en Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Extraer metadatos de imagen (tags y labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest
+            type=sha,format=long
+
+      - name: Construir y publicar imagen Docker
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: CD - Despliegue en AWS EC2
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: docker
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment:
+      name: production
+      url: http://${{ secrets.EC2_HOST }}
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Copiar docker-compose.prod.yml a EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+          port: 22
+          source: "docker-compose.prod.yml"
+          target: ${{ secrets.EC2_PROJECT_DIR }}
+
+      - name: Desplegar en EC2 vía SSH
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          DOCKER_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/geotour-api:latest
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          CORS_ALLOWED_ORIGINS: ${{ secrets.CORS_ALLOWED_ORIGINS }}
+          OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
+          OPENAPI_SERVER_URL: ${{ secrets.OPENAPI_SERVER_URL }}
+          APP_PORT: ${{ secrets.APP_PORT }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+          port: 22
+          envs: DOCKERHUB_USERNAME,DOCKERHUB_TOKEN,DOCKER_IMAGE,DB_HOST,DB_PORT,DB_NAME,DB_USER,DB_PASSWORD,JWT_SECRET,CORS_ALLOWED_ORIGINS,OPENWEATHER_API_KEY,OPENAPI_SERVER_URL,APP_PORT
+          script_stop: true
+          command_timeout: 10m
+          script: |
+            set -euo pipefail
+
+            cd "${{ secrets.EC2_PROJECT_DIR }}"
+
+            echo "==> Generando .env de despliegue (valores desde GitHub Secrets)"
+            cat > .env <<ENV
+            DOCKER_IMAGE=${DOCKER_IMAGE}
+            DB_HOST=${DB_HOST:-db}
+            DB_PORT=${DB_PORT:-5432}
+            DB_NAME=${DB_NAME}
+            DB_USER=${DB_USER}
+            DB_PASSWORD=${DB_PASSWORD}
+            JWT_SECRET=${JWT_SECRET}
+            CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-*}
+            OPENWEATHER_API_KEY=${OPENWEATHER_API_KEY:-}
+            OPENAPI_SERVER_URL=${OPENAPI_SERVER_URL:-http://localhost:8080}
+            APP_PORT=${APP_PORT:-8080}
+            ENV
+
+            echo "==> Login en Docker Hub"
+            echo "${DOCKERHUB_TOKEN}" | docker login -u "${DOCKERHUB_USERNAME}" --password-stdin
+
+            echo "==> Descargando imagen más reciente"
+            docker compose -f docker-compose.prod.yml pull
+
+            echo "==> Recreando contenedores"
+            docker compose -f docker-compose.prod.yml up -d --remove-orphans
+
+            echo "==> Limpiando imágenes huérfanas"
+            docker image prune -f
+
+            echo "==> Estado de contenedores"
+            docker compose -f docker-compose.prod.yml ps
+
+            echo "==> Despliegue completado"
